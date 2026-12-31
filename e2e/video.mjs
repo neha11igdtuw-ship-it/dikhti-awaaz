@@ -1,0 +1,47 @@
+// Records the demo video with its real sound. PLAYWRIGHT=... node e2e/video.mjs   (needs ffmpeg)
+import { spawn, execFileSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+const { chromium } = await import(process.env.PLAYWRIGHT ?? 'playwright');
+const root = new URL('..', import.meta.url).pathname, tmp = mkdtempSync(`${tmpdir()}/dikhti-`), size = { width: 1360, height: 860 };
+const srv = spawn('python3', ['-m', 'http.server', '8793', '--bind', '127.0.0.1', '-d', `${root}app`], { stdio: 'ignore' });
+await new Promise((r) => setTimeout(r, 800));
+const b = await chromium.launch({ channel: 'chrome', args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
+const c = await b.newContext({ viewport: size }), p = await c.newPage();
+const cdp = await c.newCDPSession(p), frames = [];
+cdp.on('Page.screencastFrame', ({ data, sessionId, metadata }) => {
+  const f = `${tmp}/f${frames.length}.jpg`; writeFileSync(f, Buffer.from(data, 'base64')); frames.push([f, metadata.timestamp * 1000]);
+  cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {});
+});
+await p.addInitScript(() => {
+  window.__clips = []; const start = AudioBufferSourceNode.prototype.start;
+  AudioBufferSourceNode.prototype.start = function (...a) { window.__clips.push({ at: Date.now(), rate: this.buffer.sampleRate, x: this.buffer.getChannelData(0).slice() }); return start.apply(this, a); };
+});
+await p.goto('http://localhost:8793/');
+await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, maxWidth: size.width, maxHeight: size.height });
+const say = async (t, ms) => { await p.evaluate((t) => { let d = document.getElementById('cap'); if (!d) { d = document.createElement('div'); d.id = 'cap'; d.style.cssText = 'position:fixed;left:0;right:0;bottom:0;background:#15130c;color:#fff;font-size:26px;font-weight:600;text-align:center;padding:16px 24px'; document.body.append(d); } d.textContent = t; }, t); await p.waitForTimeout(ms); };
+const slide = (id, v) => p.locator(id).evaluate((e, v) => { e.value = v; e.dispatchEvent(new Event('input')); }, String(v));
+const go = async (sel = '#send') => { await p.click(sel); await p.locator('#send:enabled').waitFor({ timeout: 20000 }); };
+await p.selectOption('#lang', 'hi');
+await say('Station announcements are only heard. What if you cannot hear them?', 4000);
+await p.fill('#mine', '12002');
+await say('This passenger is waiting for train 12002. The station changes its platform.', 4000);
+await say('The station plays a 2-second chirp. Crowd noise is as loud as the chirp.', 500); await go();
+await say('The phone read it from the sound alone, without internet.', 4000);
+await p.selectOption('#lang', 'ta'); await say('The same chirp, in Tamil', 2200);
+await p.selectOption('#lang', 'bn'); await say('in Bengali', 1800);
+await p.selectOption('#lang', 'en'); await say('or in English.', 2200);
+await slide('#snr', -5); await slide('#echo', 3); await p.selectOption('#type', 'DELAYED');
+await say('Harder: a 3-second echo, and a crowd louder than the chirp.', 1500); await go();
+await say(await p.locator('#title').textContent() === 'Delayed' ? 'Still received.' : 'Missed this time. The phone shows nothing rather than guess.', 3500);
+await slide('#snr', 5); await slide('#echo', 1); await p.selectOption('#type', 'PLATFORM');
+await say('What if someone replays an old recording?', 1500); await go('#replay'); await say('It is refused, and the real message stays on screen.', 4000);
+await say('Dikhti Awaaz: station announcements you can see. Team Aprajita. (Simulated hall)', 4000);
+const clips = await p.evaluate(() => window.__clips.map((c) => ({ at: c.at, rate: c.rate, b64: (() => { const u = new Uint8Array(c.x.buffer); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); })() })));
+await cdp.send('Page.stopScreencast'); const end = Date.now(); await b.close(); srv.kill();
+const t0 = frames[0][1];
+writeFileSync(`${tmp}/list.txt`, frames.map(([f, t], i) => `file '${f}'\nduration ${(((frames[i + 1]?.[1] ?? end) - t) / 1000).toFixed(4)}`).join('\n') + `\nfile '${frames.at(-1)[0]}'\n`);
+const args = ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', `${tmp}/list.txt`];
+clips.forEach((c, i) => { writeFileSync(`${tmp}/${i}.f32`, Buffer.from(c.b64, 'base64')); args.push('-f', 'f32le', '-ar', String(c.rate), '-ac', '1', '-i', `${tmp}/${i}.f32`); });
+const mix = clips.map((c, i) => `[${i + 1}]volume=0.5,adelay=${Math.max(0, Math.round(c.at - t0))}[a${i}]`).join(';') + ';' + clips.map((_, i) => `[a${i}]`).join('') + `amix=inputs=${clips.length}:normalize=0,apad=whole_dur=${(end - t0) / 1000}[a]`;
+execFileSync('ffmpeg', [...args, '-filter_complex', mix, '-r', '25', '-map', '0:v', '-map', '[a]', '-shortest', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '20', '-c:a', 'aac', '-movflags', '+faststart', `${root}submission/DikhtiAwaaz-demo.mp4`]);

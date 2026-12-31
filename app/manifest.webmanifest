@@ -1,0 +1,1 @@
+{ "name": "Dikhti Awaaz", "short_name": "Dikhti Awaaz", "start_url": "./", "display": "standalone", "background_color": "#f3f1ea", "theme_color": "#ffc90e", "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }] }

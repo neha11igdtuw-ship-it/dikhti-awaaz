@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'">
+<title>Dikhti Awaaz: station announcements you can see</title>
+<meta name="description" content="Turns station loudspeaker announcements into text on any nearby phone, in the reader's language, without internet.">
+<meta name="theme-color" content="#ffc90e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1><span lang="hi">दिखती आवाज़</span> Dikhti Awaaz</h1>
+  <p>Station announcements you can see. The sound itself carries the message, so no internet is needed.</p>
+  <a class="swap" id="swap" href="?view=station">Open the station desk</a>
+</header>
+<main>
+  <section class="desk" aria-labelledby="desk-h">
+    <h2 id="desk-h">Station desk</h2>
+    <form id="form">
+      <label>Announcement
+        <select id="type">
+          <option value="PLATFORM">Platform changed</option><option value="ARRIVING">Arriving</option>
+          <option value="DELAYED">Delayed</option><option value="DEPARTING">Departing</option>
+          <option value="CANCELLED">Cancelled</option><option value="TOKEN">Hospital or bank token</option>
+        </select></label>
+      <label data-for="train">Train <select id="train"></select></label>
+      <label data-for="token">Token number <input id="token" type="number" min="1" max="9999" value="47" required></label>
+      <div class="pair">
+        <label data-for="from">Old platform <input id="from" type="number" min="1" max="31" value="1" required></label>
+        <label data-for="platform"><span id="platform-l">New platform</span> <input id="platform" type="number" min="1" max="31" value="9" required></label>
+        <label data-for="delay">Minutes late <input id="delay" type="number" min="1" max="511" value="40" required></label>
+      </div>
+      <label class="check"><input type="checkbox" id="twice"> Play the chirp twice</label>
+      <label class="check"><input type="checkbox" id="voice"> Then speak it aloud in Hindi</label>
+      <button id="send">Announce</button>
+      <button type="button" id="replay" class="plain">Play a one-hour-old recording</button>
+    </form>
+  </section>
+
+  <section class="air" aria-labelledby="air-h">
+    <h2 id="air-h">In the air</h2>
+    <canvas id="fall" width="720" height="360" role="img" aria-label="Live picture of the sound, showing the chirp and its tones against the crowd noise"></canvas>
+    <p id="link" class="link">Simulated station hall</p>
+    <div id="sliders">
+      <label>Crowd noise <output id="snr-o"></output><input id="snr" type="range" min="-15" max="20" step="1" value="0"></label>
+      <label>Echo <output id="echo-o"></output><input id="echo" type="range" min="0" max="3" step="0.5" value="1.5"></label>
+    </div>
+  </section>
+
+  <section class="phone" aria-labelledby="phone-h">
+    <h2 id="phone-h">Passenger's phone</h2>
+    <div class="screen">
+      <div class="bar">
+        <label><span id="lang-l">Language</span> <select id="lang"></select></label>
+        <label><span id="mine-l">My train</span> <input id="mine" inputmode="numeric" maxlength="5" placeholder="12002" autocomplete="off"></label>
+      </div>
+      <div id="board" class="board idle" role="status" aria-live="assertive">
+        <p class="who" id="who"></p>
+        <p class="title" id="title">Waiting for an announcement</p>
+        <p class="sign" id="sign"><span id="sign-l"></span><b id="sign-v"></b></p>
+        <p class="line" id="line">It will appear here when the station plays one.</p>
+        <p class="meta" id="meta"></p>
+      </div>
+      <div class="acts">
+        <button id="mic" aria-pressed="false">Listen with microphone</button>
+        <button id="say" class="plain" disabled>Read aloud</button>
+      </div>
+      <p id="note" class="note" role="alert"></p>
+      <ol id="log" aria-label="Earlier announcements"></ol>
+      <p class="privacy">Sound is checked on this phone and never recorded or sent.</p>
+    </div>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

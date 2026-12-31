@@ -1,0 +1,2 @@
+{ "name": "dikhti-awaaz", "version": "0.1.0", "private": true, "type": "module",
+  "scripts": { "start": "python3 -m http.server 8790 --bind 127.0.0.1 -d app", "test": "node --test test/*.test.js", "bench": "node test/bench.js" } }
