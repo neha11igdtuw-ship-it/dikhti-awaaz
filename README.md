@@ -2,6 +2,8 @@
 
 Station announcements you can see. A 2-second chirp played before a loudspeaker announcement carries its meaning; a web page on any nearby phone hears it and shows it in the reader's language, without internet.
 
+**Live prototype:** https://neha11igdtuw-ship-it.github.io/dikhti-awaaz/
+
 Made by Team Aprajita (Neha, Varsha) for HackGround India 2.0.
 
 ## Run

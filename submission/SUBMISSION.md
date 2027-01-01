@@ -1,5 +1,6 @@
 # HackGround India 2.0: submission notes
 
+Live prototype: https://neha11igdtuw-ship-it.github.io/dikhti-awaaz/
 Page: https://unstop.com/hackathons/hackground-india-20-techhybr-1839990
 **Round 1 closes 15 January 2027, 3:19 PM IST.** Teams of 2 to 4.
 
